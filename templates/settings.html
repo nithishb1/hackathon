@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings — Ayushman Bharat Fraud Detection</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+    <div class="app-layout">
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-emblem">🛡️</div>
+                <h2>Ayushman Bharat<br>Fraud Detection</h2>
+                <p>AB-PMJAY · MoHFW</p>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section-label">Main</div>
+                <a href="/dashboard" class="nav-item"><span class="nav-icon">📊</span> Dashboard</a>
+                <a href="/upload" class="nav-item"><span class="nav-icon">📤</span> Upload Claims</a>
+                <a href="/investigate" class="nav-item"><span class="nav-icon">🔍</span> Investigate</a>
+                <a href="/hospitals" class="nav-item"><span class="nav-icon">🏥</span> Hospitals</a>
+                <div class="nav-section-label">Reports</div>
+                <a href="/reports" class="nav-item"><span class="nav-icon">📋</span> Reports</a>
+                <a href="/settings" class="nav-item active"><span class="nav-icon">⚙️</span> Settings</a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-chip">
+                    <div class="user-avatar" id="sidebar-avatar">A</div>
+                    <div class="user-info">
+                        <div class="user-name" id="sidebar-username">Admin</div>
+                        <div class="user-role" id="sidebar-role">admin</div>
+                    </div><button class="logout-btn">⏻</button>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="top-header">
+                <div class="header-title">
+                    <h1>⚙️ Settings</h1>
+                    <p>Configure fraud detection thresholds and system preferences</p>
+                </div>
+                <div class="header-right">
+                    <div class="alert-bell">🔔<span class="alert-count" id="alert-count" style="display:none">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="page-content">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+                    <!-- FRAUD THRESHOLD -->
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">🎚️ Fraud Threshold</span></div>
+                        <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">Claims with a risk score
+                            above this threshold are classified as High Risk and trigger alerts.</p>
+
+                        <div class="threshold-slider" style="margin-bottom:20px;">
+                            <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+                                <span style="font-size:12px;color:var(--text-muted);">Low Risk Zone</span>
+                                <span style="font-size:15px;font-weight:800;color:var(--accent);"
+                                    id="threshold-display">70</span>
+                                <span style="font-size:12px;color:var(--text-muted);">High Risk Zone</span>
+                            </div>
+                            <input type="range" id="threshold-input" min="1" max="99" value="70"
+                                style="width:100%;accent-color:var(--primary);"
+                                oninput="updateThresholdDisplay(this.value)">
+                            <div
+                                style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;margin-top:4px;">
+                                <span>0</span><span>50</span><span>100</span>
+                            </div>
+                        </div>
+
+                        <div style="display:flex;gap:8px;margin-bottom:16px;">
+                            <div
+                                style="flex:1;padding:10px;border-radius:8px;text-align:center;background:#dcfce7;border:1px solid #86efac;">
+                                <div style="font-size:14px;font-weight:700;color:#15803d;">0–<span
+                                        id="low-range">40</span></div>
+                                <div style="font-size:11px;color:#64748b;">🟢 Low Risk</div>
+                            </div>
+                            <div
+                                style="flex:1;padding:10px;border-radius:8px;text-align:center;background:#fef3c7;border:1px solid #fde68a;">
+                                <div style="font-size:14px;font-weight:700;color:#92400e;"><span
+                                        id="med-start">41</span>–<span id="med-range">70</span></div>
+                                <div style="font-size:11px;color:#64748b;">🟡 Medium Risk</div>
+                            </div>
+                            <div
+                                style="flex:1;padding:10px;border-radius:8px;text-align:center;background:#fee2e2;border:1px solid #fca5a5;">
+                                <div style="font-size:14px;font-weight:700;color:#b91c1c;"><span
+                                        id="high-start">71</span>–100</div>
+                                <div style="font-size:11px;color:#64748b;">🔴 High Risk</div>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" style="width:100%;justify-content:center;"
+                            onclick="saveSettings()">💾 Save Threshold</button>
+                    </div>
+
+                    <!-- SYSTEM SETTINGS -->
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">🔧 System Configuration</span></div>
+                        <div class="form-group">
+                            <label class="form-label">Alert Email</label>
+                            <input class="form-control" type="email" id="alert-email"
+                                placeholder="admin@ayushman.gov.in">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Auto-Flag High Risk Claims</label>
+                            <div style="display:flex;align-items:center;gap:10px;margin-top:4px;">
+                                <label style="position:relative;display:inline-block;width:44px;height:24px;">
+                                    <input type="checkbox" id="auto-flag" style="opacity:0;width:0;height:0;">
+                                    <span id="toggle-track"
+                                        style="position:absolute;cursor:pointer;inset:0;background:#e2e8f0;border-radius:12px;transition:0.3s;"
+                                        onclick="toggleAutoFlag()"></span>
+                                    <span id="toggle-thumb"
+                                        style="position:absolute;content:'';height:18px;width:18px;left:3px;bottom:3px;background:white;border-radius:50%;transition:0.3s;box-shadow:0 1px 4px rgba(0,0,0,0.2);"></span>
+                                </label>
+                                <span style="font-size:13px;color:var(--text-muted);"
+                                    id="auto-flag-label">Enabled</span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">ML Model</label>
+                            <select class="form-control">
+                                <option>Isolation Forest (Active)</option>
+                                <option>One-Class SVM</option>
+                                <option>Local Outlier Factor</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" style="width:100%;justify-content:center;"
+                            onclick="saveSettings()">💾 Save Settings</button>
+                    </div>
+
+                    <!-- DATA MANAGEMENT -->
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">🗄️ Data Management</span></div>
+                        <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">Manage the claims
+                            database. Clearing data is irreversible.</p>
+                        <div style="display:flex;flex-direction:column;gap:10px;">
+                            <a href="/api/reports/download-csv" class="btn btn-outline"
+                                style="justify-content:center;">⬇ Export High-Risk Claims CSV</a>
+                            <button class="btn"
+                                style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;justify-content:center;"
+                                onclick="showClearConfirm()">⚠️ Clear All Claims Data</button>
+                        </div>
+
+                        <div id="clear-confirm"
+                            style="display:none;margin-top:12px;padding:14px;background:#fee2e2;border:1px solid #fca5a5;border-radius:8px;">
+                            <p style="font-size:13px;color:#b91c1c;font-weight:600;margin-bottom:10px;">⚠️ This will
+                                delete ALL claims, hospitals, and alerts. Are you sure?</p>
+                            <div style="display:flex;gap:8px;">
+                                <button class="btn btn-danger btn-sm" onclick="clearData()">Yes, Clear All</button>
+                                <button class="btn btn-outline btn-sm" onclick="hideClearConfirm()">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ABOUT -->
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">ℹ️ System Information</span></div>
+                        <div style="display:grid;gap:10px;">
+                            <div
+                                style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+                                <span style="font-size:12px;color:var(--text-muted);">Application</span>
+                                <span style="font-size:12px;font-weight:600;">Ayushman Bharat FD Agent v2.0</span>
+                            </div>
+                            <div
+                                style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+                                <span style="font-size:12px;color:var(--text-muted);">Scheme</span>
+                                <span style="font-size:12px;font-weight:600;">AB-PMJAY · MoHFW</span>
+                            </div>
+                            <div
+                                style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+                                <span style="font-size:12px;color:var(--text-muted);">ML Model</span>
+                                <span style="font-size:12px;font-weight:600;">Isolation Forest (scikit-learn)</span>
+                            </div>
+                            <div
+                                style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+                                <span style="font-size:12px;color:var(--text-muted);">Backend</span>
+                                <span style="font-size:12px;font-weight:600;">FastAPI + SQLite</span>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;padding:8px 0;">
+                                <span style="font-size:12px;color:var(--text-muted);">Auth</span>
+                                <span style="font-size:12px;font-weight:600;">JWT (RS256)</span>
+                            </div>
+                        </div>
+                        <div
+                            style="margin-top:14px;padding:10px;background:#f0f9ff;border-radius:8px;font-size:11px;color:#0369a1;">
+                            🔒 All data is encrypted at rest. Access logs are maintained per government policy.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+    <script src="/static/app.js"></script>
+    <script>
+        if (!Auth.requireAuth()) throw new Error("Not authenticated");
+
+        let autoFlagEnabled = true;
+
+        function updateThresholdDisplay(val) {
+            const v = parseInt(val);
+            document.getElementById("threshold-display").textContent = v;
+            document.getElementById("low-range").textContent = Math.max(v - 30, 1);
+            document.getElementById("med-start").textContent = Math.max(v - 29, 2);
+            document.getElementById("med-range").textContent = v;
+            document.getElementById("high-start").textContent = v + 1;
+        }
+
+        function toggleAutoFlag() {
+            autoFlagEnabled = !autoFlagEnabled;
+            const track = document.getElementById("toggle-track");
+            const thumb = document.getElementById("toggle-thumb");
+            const label = document.getElementById("auto-flag-label");
+            if (autoFlagEnabled) {
+                track.style.background = "#2a9d5c";
+                thumb.style.transform = "translateX(20px)";
+                label.textContent = "Enabled";
+            } else {
+                track.style.background = "#e2e8f0";
+                thumb.style.transform = "translateX(0)";
+                label.textContent = "Disabled";
+            }
+        }
+
+        async function saveSettings() {
+            const threshold = parseInt(document.getElementById("threshold-input").value);
+            const email = document.getElementById("alert-email").value;
+            await apiPost("/api/settings", { fraud_threshold: threshold, alert_email: email, auto_flag: autoFlagEnabled });
+            showToast("✅ Settings saved successfully", "success");
+        }
+
+        async function loadSettings() {
+            const data = await apiGet("/api/settings");
+            if (data.fraud_threshold) {
+                document.getElementById("threshold-input").value = data.fraud_threshold;
+                updateThresholdDisplay(data.fraud_threshold);
+            }
+            if (data.alert_email) document.getElementById("alert-email").value = data.alert_email;
+            if (!data.auto_flag) { autoFlagEnabled = true; toggleAutoFlag(); }
+            else {
+                document.getElementById("toggle-track").style.background = "#2a9d5c";
+                document.getElementById("toggle-thumb").style.transform = "translateX(20px)";
+            }
+        }
+
+        function showClearConfirm() { document.getElementById("clear-confirm").style.display = "block"; }
+        function hideClearConfirm() { document.getElementById("clear-confirm").style.display = "none"; }
+
+        async function clearData() {
+            const res = await fetch("/api/data/clear", { method: "DELETE", headers: Auth.headers() });
+            const data = await res.json();
+            hideClearConfirm();
+            showToast("✅ All data cleared", "success");
+        }
+
+        loadSettings();
+    </script>
+</body>
+
+</html>

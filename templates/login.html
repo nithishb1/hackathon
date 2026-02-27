@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Ayushman Bharat Fraud Detection</title>
+  <meta name="description" content="Secure login for Ayushman Bharat Fraud Detection System">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="login-wrapper">
+  <div class="login-card animate-in">
+    <div class="login-logo">
+      <div class="login-emblem">🛡️</div>
+      <h1>Ayushman Bharat<br>Fraud Detection Agent</h1>
+      <p>Ministry of Health & Family Welfare</p>
+    </div>
+
+    <div class="govt-strip">
+      🇮🇳 Government of India — Official Portal &nbsp;·&nbsp; AB-PMJAY Scheme
+    </div>
+
+    <form id="login-form">
+      <div class="form-group">
+        <label class="form-label" for="username">👤 Username</label>
+        <input class="form-control" type="text" id="username" placeholder="Enter your username" required autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="password">🔒 Password</label>
+        <input class="form-control" type="password" id="password" placeholder="Enter your password" required autocomplete="current-password">
+      </div>
+
+      <div id="login-error" style="display:none;background:#fee2e2;color:#b91c1c;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:16px;border:1px solid #fca5a5;"></div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;font-size:15px;" id="login-btn">
+        🔐 Secure Login
+      </button>
+    </form>
+
+    <div style="margin-top:20px;padding:12px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;">
+      <div style="font-size:11px;color:#64748b;font-weight:600;margin-bottom:6px;">DEMO CREDENTIALS</div>
+      <div style="font-size:12px;color:#475569;">Admin: <code>admin</code> / <code>admin123</code></div>
+      <div style="font-size:12px;color:#475569;margin-top:2px;">Analyst: <code>analyst</code> / <code>analyst123</code></div>
+    </div>
+
+    <p style="text-align:center;margin-top:16px;font-size:11px;color:#94a3b8;">
+      🔒 Protected by 256-bit SSL encryption
+    </p>
+  </div>
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+
+<script src="/static/app.js"></script>
+<script>
+document.getElementById("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("login-btn");
+  const errEl = document.getElementById("login-error");
+  btn.textContent = "🔄 Authenticating...";
+  btn.disabled = true;
+  errEl.style.display = "none";
+
+  const form = new FormData();
+  form.append("username", document.getElementById("username").value);
+  form.append("password", document.getElementById("password").value);
+
+  try {
+    const res = await fetch("/api/auth/token", { method: "POST", body: form });
+    const data = await res.json();
+    if (res.ok) {
+      Auth.save(data);
+      showToast(`Welcome, ${data.username}!`, "success");
+      setTimeout(() => window.location.href = "/dashboard", 800);
+    } else {
+      errEl.textContent = "❌ " + (data.detail || "Invalid credentials");
+      errEl.style.display = "block";
+      btn.textContent = "🔐 Secure Login";
+      btn.disabled = false;
+    }
+  } catch (err) {
+    errEl.textContent = "❌ Cannot connect to server. Make sure the backend is running.";
+    errEl.style.display = "block";
+    btn.textContent = "🔐 Secure Login";
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

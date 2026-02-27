@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospitals — Ayushman Bharat Fraud Detection</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+    <div class="app-layout">
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-emblem">🛡️</div>
+                <h2>Ayushman Bharat<br>Fraud Detection</h2>
+                <p>AB-PMJAY · MoHFW</p>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section-label">Main</div>
+                <a href="/dashboard" class="nav-item"><span class="nav-icon">📊</span> Dashboard</a>
+                <a href="/upload" class="nav-item"><span class="nav-icon">📤</span> Upload Claims</a>
+                <a href="/investigate" class="nav-item"><span class="nav-icon">🔍</span> Investigate</a>
+                <a href="/hospitals" class="nav-item active"><span class="nav-icon">🏥</span> Hospitals</a>
+                <div class="nav-section-label">Reports</div>
+                <a href="/reports" class="nav-item"><span class="nav-icon">📋</span> Reports</a>
+                <a href="/settings" class="nav-item"><span class="nav-icon">⚙️</span> Settings</a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-chip">
+                    <div class="user-avatar" id="sidebar-avatar">A</div>
+                    <div class="user-info">
+                        <div class="user-name" id="sidebar-username">Admin</div>
+                        <div class="user-role" id="sidebar-role">admin</div>
+                    </div><button class="logout-btn">⏻</button>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="top-header">
+                <div class="header-title">
+                    <h1>🏥 Hospital Risk Profiles</h1>
+                    <p>Risk assessment per hospital</p>
+                </div>
+                <div class="header-right">
+                    <div class="alert-bell">🔔<span class="alert-count" id="alert-count" style="display:none">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="page-content">
+                <!-- HOSPITAL CARDS -->
+                <div id="hospitals-grid"
+                    style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-bottom:24px;">
+                    <div class="card" style="text-align:center;padding:32px;grid-column:1/-1;color:#94a3b8;">Loading
+                        hospitals...</div>
+                </div>
+
+                <!-- DETAIL PANEL -->
+                <div class="card" id="detail-panel" style="display:none;">
+                    <div class="card-header">
+                        <span class="card-title" id="detail-title">Hospital Detail</span>
+                        <button class="btn btn-outline btn-sm" onclick="closeDetail()">✕ Close</button>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+                        <div>
+                            <div id="detail-stats"
+                                style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;"></div>
+                        </div>
+                        <div>
+                            <div style="font-size:13px;font-weight:700;color:var(--primary);margin-bottom:8px;">Claim
+                                Risk Distribution</div>
+                            <div class="chart-container" style="height:200px;"><canvas id="hospitalPieChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top:16px;">
+                        <div style="font-size:13px;font-weight:700;color:var(--primary);margin-bottom:8px;">Recent
+                            Claims</div>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Claim ID</th>
+                                        <th>Amount</th>
+                                        <th>Risk Score</th>
+                                        <th>Level</th>
+                                        <th>Date</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="detail-claims"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+    <script src="/static/app.js"></script>
+    <script>
+        if (!Auth.requireAuth()) throw new Error("Not authenticated");
+
+        let detailPieChart = null;
+
+        async function loadHospitals() {
+            const hospitals = await apiGet("/api/hospitals");
+            const grid = document.getElementById("hospitals-grid");
+            if (!hospitals.length) {
+                grid.innerHTML = `<div class="card empty-state" style="grid-column:1/-1;padding:48px;"><div class="empty-icon">🏥</div><h3>No hospital data yet</h3><p>Upload claims CSV to see hospital risk profiles</p></div>`;
+                return;
+            }
+            grid.innerHTML = hospitals.map(h => {
+                const ringColor = h.risk_level === "High" ? "#e63946" : h.risk_level === "Medium" ? "#f4a261" : "#2a9d5c";
+                const pct = h.total_claims > 0 ? Math.round((h.flagged_claims / h.total_claims) * 100) : 0;
+                return `
+    <div class="card" style="cursor:pointer;transition:all 0.2s;border-top:4px solid ${ringColor};" onclick="loadDetail('${h.hospital_id}')" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform=''">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;">
+        <div>
+          <div style="font-size:16px;font-weight:800;color:var(--primary);">${h.hospital_id}</div>
+          <div style="font-size:12px;color:var(--text-muted);">📍 ${h.location || 'Unknown'}</div>
+        </div>
+        <span class="risk-badge-pill ${h.risk_level}">${h.risk_level === 'High' ? '🔴' : h.risk_level === 'Medium' ? '🟡' : '🟢'} ${h.risk_level}</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+        <div style="padding:10px;background:#f8fafc;border-radius:8px;text-align:center;">
+          <div style="font-size:20px;font-weight:800;color:var(--primary);">${h.total_claims}</div>
+          <div style="font-size:10px;color:#64748b;">Total Claims</div>
+        </div>
+        <div style="padding:10px;background:#fff5f5;border-radius:8px;text-align:center;">
+          <div style="font-size:20px;font-weight:800;color:#b91c1c;">${h.flagged_claims}</div>
+          <div style="font-size:10px;color:#64748b;">Flagged</div>
+        </div>
+      </div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+          <span style="font-size:11px;color:var(--text-muted);">Avg Risk Score</span>
+          <span style="font-size:12px;font-weight:700;color:${ringColor};">${h.avg_risk_score.toFixed(1)}</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill ${h.risk_level.toLowerCase()}" style="width:${h.avg_risk_score}%"></div>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">${pct}% claims flagged</div>
+      </div>
+
+      <button class="btn btn-outline btn-sm" style="width:100%;margin-top:12px;justify-content:center;">View Detail →</button>
+    </div>`;
+            }).join("");
+        }
+
+        async function loadDetail(hospitalId) {
+            const data = await apiGet(`/api/hospitals/${hospitalId}`);
+            const h = data.hospital;
+            const claims = data.claims;
+
+            document.getElementById("detail-panel").style.display = "block";
+            document.getElementById("detail-panel").scrollIntoView({ behavior: "smooth" });
+            document.getElementById("detail-title").textContent = `🏥 ${hospitalId} — Profile`;
+
+            document.getElementById("detail-stats").innerHTML = `
+    <div style="padding:12px;background:#f0f9ff;border-radius:8px;text-align:center;border:1px solid #bae6fd;">
+      <div style="font-size:22px;font-weight:800;color:var(--primary);">${h.avg_risk_score.toFixed(1)}</div>
+      <div style="font-size:11px;color:#64748b;">Avg Risk Score</div>
+    </div>
+    <div style="padding:12px;background:#f8fafc;border-radius:8px;text-align:center;">
+      <div style="font-size:22px;font-weight:800;color:var(--primary);">${h.total_claims}</div>
+      <div style="font-size:11px;color:#64748b;">Total Claims</div>
+    </div>
+    <div style="padding:12px;background:#fee2e2;border-radius:8px;text-align:center;border:1px solid #fca5a5;">
+      <div style="font-size:22px;font-weight:800;color:#b91c1c;">${h.flagged_claims}</div>
+      <div style="font-size:11px;color:#64748b;">Flagged</div>
+    </div>
+    <div style="padding:12px;background:#f8fafc;border-radius:8px;text-align:center;">
+      <span class="risk-badge-pill ${h.risk_level}" style="font-size:13px;">${h.risk_level === 'High' ? '🔴' : h.risk_level === 'Medium' ? '🟡' : '🟢'} ${h.risk_level}</span>
+      <div style="font-size:11px;color:#64748b;margin-top:4px;">Risk Level</div>
+    </div>`;
+
+            // Pie chart
+            const dist = { High: 0, Medium: 0, Low: 0 };
+            claims.forEach(c => dist[c.risk_level] = (dist[c.risk_level] || 0) + 1);
+            const ctx = document.getElementById("hospitalPieChart").getContext("2d");
+            if (detailPieChart) detailPieChart.destroy();
+            detailPieChart = makePieChart(ctx, Object.keys(dist), Object.values(dist), ["#e63946", "#f4a261", "#2a9d5c"]);
+
+            // Claims table
+            document.getElementById("detail-claims").innerHTML = claims.slice(0, 20).map(c => `
+    <tr class="${c.risk_level === 'High' ? 'high-risk' : ''}">
+      <td><strong style="font-family:monospace;">${c.claim_id}</strong></td>
+      <td>${fmtCurrency(c.claim_amount)}</td>
+      <td>${riskScoreBar(c.risk_score || 0)}</td>
+      <td>${riskBadge(c.risk_level)}</td>
+      <td>${fmtDate(c.admission_date)}</td>
+      <td><span class="badge ${c.risk_level === 'High' ? 'badge-high' : c.risk_level === 'Medium' ? 'badge-medium' : 'badge-low'}">${c.status}</span></td>
+    </tr>`).join("") || `<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:20px;">No claims for this hospital</td></tr>`;
+        }
+
+        function closeDetail() { document.getElementById("detail-panel").style.display = "none"; }
+        loadHospitals();
+    </script>
+</body>
+
+</html>

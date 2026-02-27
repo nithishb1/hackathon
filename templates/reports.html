@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports — Ayushman Bharat Fraud Detection</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+    <div class="app-layout">
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-emblem">🛡️</div>
+                <h2>Ayushman Bharat<br>Fraud Detection</h2>
+                <p>AB-PMJAY · MoHFW</p>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section-label">Main</div>
+                <a href="/dashboard" class="nav-item"><span class="nav-icon">📊</span> Dashboard</a>
+                <a href="/upload" class="nav-item"><span class="nav-icon">📤</span> Upload Claims</a>
+                <a href="/investigate" class="nav-item"><span class="nav-icon">🔍</span> Investigate</a>
+                <a href="/hospitals" class="nav-item"><span class="nav-icon">🏥</span> Hospitals</a>
+                <div class="nav-section-label">Reports</div>
+                <a href="/reports" class="nav-item active"><span class="nav-icon">📋</span> Reports</a>
+                <a href="/settings" class="nav-item"><span class="nav-icon">⚙️</span> Settings</a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-chip">
+                    <div class="user-avatar" id="sidebar-avatar">A</div>
+                    <div class="user-info">
+                        <div class="user-name" id="sidebar-username">Admin</div>
+                        <div class="user-role" id="sidebar-role">admin</div>
+                    </div><button class="logout-btn">⏻</button>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="top-header">
+                <div class="header-title">
+                    <h1>📋 Reports & Analytics</h1>
+                    <p>Generate and download fraud investigation reports</p>
+                </div>
+                <div class="header-right">
+                    <button class="btn btn-primary" onclick="generatePDF()">📄 Generate PDF Report</button>
+                    <a href="/api/reports/download-csv" class="btn btn-outline">⬇ Export CSV</a>
+                </div>
+            </div>
+
+            <div class="page-content">
+                <!-- SUMMARY STATS -->
+                <div class="stats-grid" id="report-stats" style="margin-bottom:24px;">
+                    <div class="stat-card">
+                        <div class="stat-icon blue">📋</div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="r-total">—</div>
+                            <div class="stat-label">Total Claims</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon red">🚨</div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="r-flagged">—</div>
+                            <div class="stat-label">High Risk Claims</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon orange">💰</div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="r-amt">—</div>
+                            <div class="stat-label">Suspicious Amount</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon green">📅</div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="r-date" style="font-size:14px;">—</div>
+                            <div class="stat-label">Report Generated</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- REPORT PREVIEW -->
+                <div id="report-preview" style="display:none;">
+                    <!-- CHARTS -->
+                    <div class="charts-grid" style="margin-bottom:24px;">
+                        <div class="card">
+                            <div class="card-header"><span class="card-title">📈 Fraud Distribution by Hospital</span>
+                            </div>
+                            <div class="chart-container"><canvas id="reportBarChart"></canvas></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><span class="card-title">🥧 Risk Level Breakdown</span></div>
+                            <div class="chart-container"><canvas id="reportPieChart"></canvas></div>
+                        </div>
+                    </div>
+
+                    <!-- HIGH RISK TABLE -->
+                    <div class="card" id="printable-report">
+                        <div
+                            style="display:flex;align-items:center;gap:16px;margin-bottom:16px;padding-bottom:16px;border-bottom:2px solid var(--primary);">
+                            <div style="font-size:32px;">🛡️</div>
+                            <div>
+                                <h2 style="font-size:16px;color:var(--primary);font-weight:800;">AYUSHMAN BHARAT — FRAUD
+                                    DETECTION REPORT</h2>
+                                <p style="font-size:12px;color:var(--text-muted);">Ministry of Health & Family Welfare ·
+                                    Government of India · AB-PMJAY Scheme</p>
+                                <p style="font-size:11px;color:var(--text-muted);" id="report-timestamp">Generated: —
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Summary Box -->
+                        <div id="report-summary-box"
+                            style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;padding:16px;background:#f8fafc;border-radius:8px;">
+                        </div>
+
+                        <div class="card-header"><span class="card-title">🚨 High-Risk Claims (Top 20)</span></div>
+                        <div class="table-container">
+                            <table id="report-table">
+                                <thead>
+                                    <tr>
+                                        <th>Claim ID</th>
+                                        <th>Hospital</th>
+                                        <th>Claim Amount</th>
+                                        <th>Risk Score</th>
+                                        <th>Location</th>
+                                        <th>Fraud Indicators</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="report-tbody"></tbody>
+                            </table>
+                        </div>
+
+                        <div
+                            style="margin-top:16px;padding:12px;background:#fef3f2;border-radius:8px;border:1px solid #fca5a5;font-size:12px;color:#7f1d1d;">
+                            <strong>⚠️ Disclaimer:</strong> This report is generated by AI-assisted fraud detection.
+                            Claims should be reviewed by authorized officials before action. Isolation Forest ML model
+                            with rule-based pattern matching.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- EMPTY STATE -->
+                <div class="card" id="empty-report" style="padding:48px;text-align:center;">
+                    <div style="font-size:48px;margin-bottom:12px;">📋</div>
+                    <h3 style="color:var(--primary);margin-bottom:8px;">Click "Generate PDF Report" to preview</h3>
+                    <p style="color:var(--text-muted);">Reports include summary statistics, charts, and the top
+                        high-risk claims list</p>
+                    <button class="btn btn-primary" style="margin-top:16px;" onclick="generatePDF()">📄 Generate
+                        Report</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="spinner"></div>
+        <div class="loading-text" id="loading-text">Generating Report...</div>
+    </div>
+
+    <script src="/static/app.js"></script>
+    <script>
+        if (!Auth.requireAuth()) throw new Error("Not authenticated");
+
+        let reportBarChart = null, reportPieChart = null;
+
+        async function loadStats() {
+            const data = await apiGet("/api/dashboard/stats");
+            document.getElementById("r-total").textContent = (data.total_claims || 0).toLocaleString();
+            document.getElementById("r-flagged").textContent = (data.flagged_claims || 0).toLocaleString();
+            document.getElementById("r-amt").textContent = fmtCurrency(data.suspicious_amount || 0);
+            document.getElementById("r-date").textContent = new Date().toLocaleDateString("en-IN");
+        }
+
+        async function generatePDF() {
+            showLoading("Compiling fraud report...");
+            try {
+                const data = await apiGet("/api/reports/summary");
+                hideLoading();
+
+                document.getElementById("empty-report").style.display = "none";
+                document.getElementById("report-preview").style.display = "block";
+                document.getElementById("report-timestamp").textContent = "Generated: " + new Date(data.generated_at).toLocaleString("en-IN");
+
+                // Summary box
+                const s = data.stats;
+                document.getElementById("report-summary-box").innerHTML = `
+      <div style="text-align:center;"><div style="font-size:22px;font-weight:800;color:var(--primary);">${(s.total_claims || 0).toLocaleString()}</div><div style="font-size:11px;color:#64748b;">Total Claims</div></div>
+      <div style="text-align:center;"><div style="font-size:22px;font-weight:800;color:#b91c1c;">${(s.flagged_claims || 0).toLocaleString()}</div><div style="font-size:11px;color:#64748b;">High Risk Flagged</div></div>
+      <div style="text-align:center;"><div style="font-size:22px;font-weight:800;color:#d97706;">${fmtCurrency(s.suspicious_amount || 0)}</div><div style="font-size:11px;color:#64748b;">Suspicious Amount</div></div>`;
+
+                // High risk claims table
+                const tbody = document.getElementById("report-tbody");
+                tbody.innerHTML = (data.high_risk_claims || []).map(c => `
+      <tr class="high-risk">
+        <td><strong style="font-family:monospace;">${c.claim_id}</strong></td>
+        <td>${c.hospital_id}</td>
+        <td style="font-weight:600;color:#b91c1c;">${fmtCurrency(c.claim_amount)}</td>
+        <td>${riskScoreBar(c.risk_score || 0)}</td>
+        <td>${c.location || '—'}</td>
+        <td style="font-size:11px;max-width:200px;">${(c.fraud_flags || 'None').split('|').slice(0, 2).join('; ')}</td>
+      </tr>`).join("") || `<tr><td colspan="6" style="text-align:center;padding:24px;color:#94a3b8;">No high-risk claims found</td></tr>`;
+
+                // Bar chart — hospitals
+                const hospitals = data.top_hospitals || [];
+                const barCtx = document.getElementById("reportBarChart").getContext("2d");
+                if (reportBarChart) reportBarChart.destroy();
+                reportBarChart = makeBarChart(barCtx, hospitals.map(h => h.hospital_id), hospitals.map(h => h.avg_risk_score), "Avg Risk Score");
+
+                // Pie chart — risk distribution
+                const dist = { High: s.flagged_claims || 0, Medium: Math.round((s.total_claims || 0) * 0.25), Low: (s.total_claims || 0) - (s.flagged_claims || 0) - Math.round((s.total_claims || 0) * 0.25) };
+                const pieCtx = document.getElementById("reportPieChart").getContext("2d");
+                if (reportPieChart) reportPieChart.destroy();
+                reportPieChart = makePieChart(pieCtx, Object.keys(dist), Object.values(dist), ["#e63946", "#f4a261", "#2a9d5c"]);
+
+                showToast("✅ Report generated successfully", "success");
+                setTimeout(() => window.print(), 500);
+            } catch (e) {
+                hideLoading();
+                showToast("❌ Failed to generate report: " + e.message, "error");
+            }
+        }
+
+        loadStats();
+    </script>
+
+    <style>
+        @media print {
+
+            .sidebar,
+            .top-header,
+            .stats-grid,
+            .charts-grid,
+            .btn,
+            #empty-report,
+            #report-preview>.charts-grid {
+                display: none !important;
+            }
+
+            .main-content {
+                margin-left: 0 !important;
+            }
+
+            #printable-report {
+                box-shadow: none !important;
+                border: none !important;
+            }
+
+            body {
+                background: white !important;
+            }
+        }
+    </style>
+</body>
+
+</html>

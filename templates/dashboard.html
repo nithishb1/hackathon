@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — Ayushman Bharat Fraud Detection</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+    <div class="app-layout">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-emblem">🛡️</div>
+                <h2>Ayushman Bharat<br>Fraud Detection</h2>
+                <p>AB-PMJAY · MoHFW</p>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section-label">Main</div>
+                <a href="/dashboard" class="nav-item"><span class="nav-icon">📊</span> Dashboard</a>
+                <a href="/upload" class="nav-item"><span class="nav-icon">📤</span> Upload Claims</a>
+                <a href="/investigate" class="nav-item"><span class="nav-icon">🔍</span> Investigate</a>
+                <a href="/hospitals" class="nav-item"><span class="nav-icon">🏥</span> Hospitals</a>
+                <div class="nav-section-label">Reports</div>
+                <a href="/reports" class="nav-item"><span class="nav-icon">📋</span> Reports</a>
+                <a href="/settings" class="nav-item"><span class="nav-icon">⚙️</span> Settings</a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-chip">
+                    <div class="user-avatar" id="sidebar-avatar">A</div>
+                    <div class="user-info">
+                        <div class="user-name" id="sidebar-username">Admin</div>
+                        <div class="user-role" id="sidebar-role">admin</div>
+                    </div>
+                    <button class="logout-btn" title="Logout">⏻</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN -->
+        <main class="main-content">
+            <div class="top-header">
+                <div class="header-title">
+                    <h1>📊 Fraud Detection Dashboard</h1>
+                    <p id="last-updated">Loading data...</p>
+                </div>
+                <div class="header-right">
+                    <div class="alert-bell" onclick="window.location='/investigate'">
+                        🔔<span class="alert-count" id="alert-count" style="display:none">0</span>
+                    </div>
+                    <div id="ws-status" style="font-size:11px;color:#64748b;display:flex;align-items:center;gap:4px;">
+                        <span id="ws-dot"
+                            style="width:8px;height:8px;border-radius:50%;background:#94a3b8;display:inline-block;"></span>
+                        <span id="ws-text">Connecting...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="page-content">
+
+                <!-- STAT CARDS -->
+                <div class="stats-grid" id="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon blue">📋</div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="total-claims">—</div>
+                            <div class="stat-label">Total Claims Analyzed</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon red">🚨</div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="flagged-claims">—</div>
+                            <div class="stat-label">High-Risk Flagged</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon orange">💰</div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="suspicious-amount">—</div>
+                            <div class="stat-label">Suspicious Claim Value</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon green">🏥</div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="alert-badge">—</div>
+                            <div class="stat-label">Unread Alerts</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CHARTS ROW 1 -->
+                <div class="charts-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">📈 Fraud Trend Over Time</span>
+                            <span class="badge badge-primary">Live</span>
+                        </div>
+                        <div class="chart-container"><canvas id="trendChart"></canvas></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">🥧 Risk Distribution</span>
+                        </div>
+                        <div class="chart-container"><canvas id="pieChart"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- CHARTS ROW 2 -->
+                <div class="charts-grid" style="margin-bottom:24px;">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">🏥 Hospital Risk Comparison</span>
+                        </div>
+                        <div class="chart-container"><canvas id="barChart"></canvas></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">🗺️ Fraud by Region</span>
+                        </div>
+                        <div id="heatmap-grid" class="heatmap-grid"
+                            style="max-height:280px;overflow-y:auto;align-content:start;"></div>
+                    </div>
+                </div>
+
+                <!-- TOP HOSPITALS -->
+                <div class="card" style="margin-bottom:24px;">
+                    <div class="card-header">
+                        <span class="card-title">🏆 Top 5 High-Risk Hospitals</span>
+                        <a href="/hospitals" class="btn btn-outline btn-sm">View All →</a>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Hospital ID</th>
+                                    <th>Avg Risk Score</th>
+                                    <th>Flagged Claims</th>
+                                    <th>Risk Level</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="top-hospitals-body">
+                                <tr>
+                                    <td colspan="5" style="text-align:center;color:#94a3b8;padding:32px;">Loading
+                                        hospitals...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- RECENT ALERTS -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">🚨 Recent Alerts</span>
+                        <button class="btn btn-outline btn-sm" onclick="markAllRead()">Mark all read</button>
+                    </div>
+                    <div id="alerts-list">
+                        <div class="empty-state">
+                            <div class="empty-icon">🔔</div>
+                            <h3>No alerts</h3>
+                            <p>Alerts will appear here after claim analysis</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="spinner"></div>
+        <div class="loading-text" id="loading-text">Loading...</div>
+    </div>
+
+    <script src="/static/app.js"></script>
+    <script>
+        if (!Auth.requireAuth()) throw new Error("Not authenticated");
+
+        let trendChart = null, pieChart = null, barChart = null;
+
+        async function loadStats() {
+            const data = await apiGet("/api/dashboard/stats");
+            document.getElementById("total-claims").textContent = data.total_claims?.toLocaleString() || "0";
+            document.getElementById("flagged-claims").textContent = data.flagged_claims?.toLocaleString() || "0";
+            document.getElementById("suspicious-amount").textContent = fmtCurrency(data.suspicious_amount || 0);
+            document.getElementById("alert-badge").textContent = data.unread_alerts || "0";
+            document.getElementById("last-updated").textContent = "Last updated: " + new Date().toLocaleTimeString("en-IN");
+
+            const alertCount = document.getElementById("alert-count");
+            alertCount.textContent = data.unread_alerts || 0;
+            alertCount.style.display = data.unread_alerts > 0 ? "flex" : "none";
+        }
+
+        async function loadTrend() {
+            const data = await apiGet("/api/dashboard/trend");
+            const labels = data.map(d => d.date);
+            const totalData = data.map(d => d.total);
+            const highData = data.map(d => d.high);
+            const ctx = document.getElementById("trendChart").getContext("2d");
+            if (trendChart) trendChart.destroy();
+            trendChart = makeLineChart(ctx, labels, [
+                { label: "Total Claims", data: totalData, borderColor: "#2451a3", backgroundColor: "rgba(36,81,163,0.08)" },
+                { label: "High Risk", data: highData, borderColor: "#e63946", backgroundColor: "rgba(230,57,70,0.08)" }
+            ]);
+        }
+
+        async function loadPieChart() {
+            const data = await apiGet("/api/dashboard/risk-distribution");
+            const labels = Object.keys(data);
+            const values = Object.values(data);
+            const colors = labels.map(l => l === "High" ? "#e63946" : l === "Medium" ? "#f4a261" : "#2a9d5c");
+            const ctx = document.getElementById("pieChart").getContext("2d");
+            if (pieChart) pieChart.destroy();
+            pieChart = makePieChart(ctx, labels, values, colors);
+        }
+
+        async function loadHospitalBar() {
+            const data = await apiGet("/api/dashboard/top-hospitals");
+            const labels = data.map(h => h.hospital_id);
+            const scores = data.map(h => h.avg_risk_score);
+            const ctx = document.getElementById("barChart").getContext("2d");
+            if (barChart) barChart.destroy();
+            barChart = makeBarChart(ctx, labels, scores, "Avg Risk Score");
+
+            const tbody = document.getElementById("top-hospitals-body");
+            if (!data.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="empty-state" style="text-align:center;padding:32px;color:#94a3b8;">No hospital data yet — upload claims to begin</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = data.map(h => `
+    <tr class="${h.risk_level === 'High' ? 'high-risk' : ''}">
+      <td><strong>${h.hospital_id}</strong></td>
+      <td>${riskScoreBar(h.avg_risk_score)}</td>
+      <td><span class="badge badge-high">${h.flagged_claims}</span></td>
+      <td>${riskBadge(h.risk_level)}</td>
+      <td><a href="/hospitals" class="btn btn-outline btn-sm">View Profile →</a></td>
+    </tr>`).join("");
+        }
+
+        async function loadHeatmap() {
+            const data = await apiGet("/api/dashboard/location-heatmap");
+            const container = document.getElementById("heatmap-grid");
+            if (!data.length) {
+                container.innerHTML = `<div class="empty-state" style="grid-column:1/-1;padding:32px;"><div class="empty-icon">🗺️</div><p>No location data yet</p></div>`;
+                return;
+            }
+            const maxScore = Math.max(...data.map(d => d.avg_risk));
+            container.innerHTML = data.map(d => {
+                const intensity = maxScore > 0 ? d.avg_risk / maxScore : 0;
+                const r = Math.round(230 * intensity + 26 * (1 - intensity));
+                const g = Math.round(57 * intensity + 58 * (1 - intensity));
+                const b = Math.round(70 * intensity + 107 * (1 - intensity));
+                const bg = `rgba(${r},${g},${b},${0.15 + intensity * 0.65})`;
+                const textColor = intensity > 0.6 ? "#7f1d1d" : intensity > 0.35 ? "#92400e" : "#15803d";
+                return `<div class="heatmap-cell" style="background:${bg};color:${textColor};" title="${d.location}: Avg Risk ${d.avg_risk}">
+      <div style="font-size:12px;font-weight:700;">${d.location || 'Unknown'}</div>
+      <div style="font-size:10px;margin-top:4px;">⚠ ${d.avg_risk.toFixed(0)} | ${d.count} claims</div>
+    </div>`;
+            }).join("");
+        }
+
+        async function loadAlerts() {
+            const data = await apiGet("/api/alerts");
+            const container = document.getElementById("alerts-list");
+            if (!data.length) {
+                container.innerHTML = `<div class="empty-state"><div class="empty-icon">🔔</div><h3>No alerts</h3><p>Alerts appear after claim analysis</p></div>`;
+                return;
+            }
+            container.innerHTML = data.slice(0, 8).map(a => `
+    <div class="alert-item ${a.severity}" ${a.is_read ? 'style="opacity:0.6"' : ''}>
+      <div class="alert-dot ${a.severity}"></div>
+      <div style="flex:1;">
+        <div style="font-size:13px;font-weight:600;color:var(--text);">${a.message.slice(0, 120)}${a.message.length > 120 ? '…' : ''}</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">Claim: ${a.claim_id} · Hospital: ${a.hospital_id} · ${fmtDate(a.created_at)}</div>
+      </div>
+      ${!a.is_read ? `<button class="btn btn-outline btn-sm" onclick="markRead(${a.id})">✓</button>` : ''}
+    </div>`).join("");
+        }
+
+        async function markAllRead() {
+            await apiPost("/api/alerts/read-all", {});
+            loadAlerts(); loadStats();
+            showToast("All alerts marked as read", "success");
+        }
+
+        async function markRead(id) {
+            await fetch(`/api/alerts/${id}/read`, { method: "POST", headers: Auth.headers() });
+            loadAlerts(); loadStats();
+        }
+
+        async function refreshAll() {
+            await Promise.all([loadStats(), loadTrend(), loadPieChart(), loadHospitalBar(), loadHeatmap(), loadAlerts()]);
+        }
+
+        // WebSocket
+        connectWS((data) => {
+            const dot = document.getElementById("ws-dot");
+            const text = document.getElementById("ws-text");
+            dot.style.background = "#2a9d5c";
+            text.textContent = "Live";
+
+            if (data.type === "processing_complete") {
+                showToast(`✅ Batch ${data.batch_id}: ${data.total} claims, ${data.flagged} flagged`, "success");
+                refreshAll();
+            } else if (data.type === "processing_start") {
+                showToast(`🔄 Processing batch ${data.batch_id}...`, "info");
+            }
+        });
+
+        // Init
+        refreshAll();
+        setInterval(refreshAll, 30000);
+    </script>
+</body>
+
+</html>
